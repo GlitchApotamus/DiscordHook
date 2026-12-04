@@ -1,6 +1,7 @@
 ﻿using BepInEx;
 using BepInEx.Logging;
 using DiscordHook.Utils;
+using DiscordHook.Utils.Discord;
 using HarmonyLib;
 using System;
 using UnityEngine;
@@ -16,20 +17,25 @@ internal sealed class DiscordHook : BaseUnityPlugin
     private ManualLogSource _logger => base.Logger;
     internal Harmony? Harmony { get; set; }
     internal static DiscordHookConfig? BoundConfig { get; private set; }
+    internal BotLink BotLink { get; } = new();
     private void Awake()
     {
         if (Instance == null) Instance = this;
         BoundConfig = new DiscordHookConfig(base.Config);
-        var webhookUrl = BoundConfig.WebhookUrl.Value;
-        if (webhookUrl == string.Empty || !Uri.TryCreate(webhookUrl, UriKind.Absolute, out var uriResult) || uriResult.Scheme != Uri.UriSchemeHttps || !webhookUrl.Contains("discord.com/api/webhooks/"))
+        var validationError = BoundConfig.GetValidationError();
+        if (validationError != null)
         {
-            Logger.LogError($"Please set a valid Webhook URL in the config file.{Environment.NewLine}The plugin will not load until a valid Webhook URL is set.{Environment.NewLine}You can find the config file in the BepInEx/config folder.{Environment.NewLine}Disabling the plugin!");
+            Logger.LogError($"{validationError}{Environment.NewLine}You can find the config file in the BepInEx/config folder.{Environment.NewLine}Disabling the plugin!");
             return;
         }
 
         this.gameObject.transform.parent = null;
         this.gameObject.hideFlags = HideFlags.HideAndDontSave;
         Patch();
+        if (BoundConfig.DeliveryMode.Value == DeliveryMode.Bot)
+        {
+            BotLink.EnsureLinking();
+        }
         Logger.LogInfo($"{MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION} has loaded!");
 
     }
