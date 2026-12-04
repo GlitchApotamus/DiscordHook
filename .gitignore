@@ -363,4 +363,4 @@ MigrationBackup/
 FodyWeavers.xsd
 
 # Plugins folder
-./plugins/
+plugins/
