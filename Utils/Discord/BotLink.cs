@@ -127,10 +127,35 @@ internal sealed class BotLink
                 }
 
                 var result = ParseJson<PollResponse>(poll.Body);
-                if (result?.Status == "pending") continue;
-                if (result?.Status != "authorized" || !IsValidSecret(result.Token))
+                if (result == null)
                 {
-                    DiscordHook.Logger.LogError("Discord account linking was denied or returned an invalid response.");
+                    DiscordHook.Logger.LogError("Discord account linking returned invalid JSON.");
+                    yield break;
+                }
+                if (result.Status == "pending") continue;
+                if (result.Status == "denied")
+                {
+                    DiscordHook.Logger.LogError("Discord account linking was denied by the API.");
+                    yield break;
+                }
+                if (result.Status == "expired")
+                {
+                    DiscordHook.Logger.LogError("Discord account linking expired on the API.");
+                    yield break;
+                }
+                if (result.Status != "authorized")
+                {
+                    DiscordHook.Logger.LogError("Discord account linking returned a missing or unsupported status.");
+                    yield break;
+                }
+                if (string.IsNullOrEmpty(result.Token))
+                {
+                    DiscordHook.Logger.LogError("Discord account linking was authorized, but the API returned no token.");
+                    yield break;
+                }
+                if (!IsValidSecret(result.Token))
+                {
+                    DiscordHook.Logger.LogError("Discord account linking was authorized, but the API returned a token in an invalid format.");
                     yield break;
                 }
 
