@@ -5,18 +5,19 @@ This roadmap describes the current code and possible future work, not a release 
 ## Implemented
 
 - [x] Load as a BepInEx plugin, bind configuration, and apply Harmony patches.
-- [x] Send Discord messages as plain text or embeds, with configurable webhook username, avatar, and embed image.
+- [x] Send Discord messages as plain text or embeds, with configurable webhook username and avatar.
 - [x] Select direct Discord webhook delivery (the default) or a hosted bot API. Bot mode sends an HTTPS POST with a channel ID, a bearer token, and a Discord-style message payload; the API itself is not part of this repository.
 - [x] Provide the mod side of browser-based Discord account linking, token storage, and relinking after a token is rejected. This requires the future hosted service.
 - [x] Validate the selected delivery configuration and log request failures. Bot requests do not follow redirects or retry automatically.
 - [x] Send notifications for starting the game, hosting a lobby, locking and unlocking it, members joining and leaving, and the local player leaving or closing a lobby.
 - [x] Include a Steam lobby join link and, when available, the next level number when a lobby is unlocked.
-- [x] Log player death and revive RPCs.
+- [x] Announce transitions to numbered gameplay levels, shops, and the disposal arena in either delivery mode.
+- [x] Send notifications for player deaths and successful revivals.
 - [x] Provide Thunderstore packaging configuration and release/version scripts.
 
 ### Partial work and limitations
 
-- Player deaths and revives are logged, not sent to Discord or counted by the tracker. The tracker is a stub: its death, revive, and kill increment methods only log their current values; its damage methods update counters, but no gameplay hooks use them.
+- Player deaths and revives are not counted by the tracker. The tracker is a stub: its death, revive, and kill increment methods only log their current values; its damage methods update counters, but no gameplay hooks use them.
 - Valuable placement, player attribution, pad extraction totals, and level totals are not implemented.
 - Crash notifications are unavailable: the current Steam lobby manager no longer has the old destruction hook, and a process crash cannot reliably send a message from the crashed process.
 - The hosted bot and its API still need to be developed and deployed. See the [bot API contract](README.md#bot-api-contract).

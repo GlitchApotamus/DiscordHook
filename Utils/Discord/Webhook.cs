@@ -17,13 +17,6 @@ public class DiscordWebhook : MonoBehaviour
             yield break;
         }
 
-        if (webhook.Embed != null)
-        {
-            webhook.Embed.Image ??= new EmbedImage();
-
-            webhook.Embed.Image.Url = webhook.ImageUrl;
-        }
-
         var config = DiscordHook.BoundConfig!;
         var validationError = config.GetValidationError();
         if (validationError != null)
@@ -103,6 +96,5 @@ public class DiscordWebhook : MonoBehaviour
         public string? AvatarUrl { get; set; } = string.Empty;
         public DiscordEmbed? Embed { get; set; } = null!;
         public string? Message { get; set; } = string.Empty;
-        public string? ImageUrl { get; set; } = string.Empty;
     }
 }

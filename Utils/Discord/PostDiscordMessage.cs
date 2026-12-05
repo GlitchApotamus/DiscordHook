@@ -8,14 +8,12 @@ internal sealed class DiscordMessage
 
         var username = BoundConfig?.WebhookUsername.Value!;
         var avatarUrl = BoundConfig?.WebhookAvatarUrl.Value!;
-        var imageUrl = BoundConfig?.WebhookImageUrl.Value!;
         if (BoundConfig?.SendAsEmbed.Value == true && embed != null)
         {
             DiscordHook.Instance.StartCoroutine(new DiscordWebhook().SendWebhook(new DiscordWebhook.IDiscordWebhook
             {
                 Username = username,
                 AvatarUrl = avatarUrl,
-                ImageUrl = imageUrl,
                 Embed = embed
             }));
         }
@@ -25,7 +23,6 @@ internal sealed class DiscordMessage
             {
                 Username = username,
                 AvatarUrl = avatarUrl,
-                ImageUrl = imageUrl,
                 Message = message
             }));
         }

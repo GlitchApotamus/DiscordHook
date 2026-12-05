@@ -20,7 +20,6 @@ class DiscordHookConfig
     public readonly ConfigEntry<string> WebhookUrl;
     public readonly ConfigEntry<string> WebhookUsername;
     public readonly ConfigEntry<string> WebhookAvatarUrl;
-    public readonly ConfigEntry<string> WebhookImageUrl;
     public readonly ConfigEntry<string> BotChannelId;
     public DiscordHookConfig(ConfigFile cfg)
     {
@@ -59,13 +58,6 @@ class DiscordHookConfig
             "WebhookAvatarUrl",
             "https://example.com/avatar.png",
             new ConfigDescription("The avatar URL that will be displayed when the webhook sends a message. Don't want an image? Just leave it blank and discord will give a random default.")
-        );
-
-        WebhookImageUrl = cfg.Bind(
-            "Settings",
-            "WebhookImageUrl",
-            "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/3241660/extras/00_title_repo.png?t=1740578354",
-            new ConfigDescription("The image URL that will be displayed when the webhook sends a message. Don't want an image? Just leave it blank.")
         );
 
         BotChannelId = cfg.Bind(

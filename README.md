@@ -6,7 +6,10 @@
 
 This mod sends messages to Discord during certain in-game events, either directly through a webhook or through a hosted bot API. If you want more features, just open an issue or see my channel in the Discord below.
 
+When a run transitions to a numbered gameplay level, the mod announces the level number and destination name when available. Shop transitions include the ordinal of the completed level (for example, "first shop" after level 1); disposal arena transitions are also announced. Menus and game-over transitions are not announced. Player deaths and successful revivals are also announced. Each installed client sends its own notifications, so clients configured for the same channel may post duplicates.
+
 See the [roadmap](ROADMAP.md) for current features and planned extraction tracking.
+A user guide is being developed at the [Discord Hook wiki](https://cc-haven.net/discord-hook/wiki).
 
 This mod does have a minor incompatibility with Serverlist mod that I will not make adjustments for.
 If you like my mod, I would very appreciate if u leave a like 💜
@@ -19,8 +22,8 @@ This version targets the Steam game version that uses `SteamLobbyManager` and `P
 
 Launch the game once to generate the config in `BepInEx/config`. In `[Settings]`, set `DeliveryMode` to `Webhook` (default) or `Bot`. `SendAsEmbed` controls whether messages are sent as embeds in either mode (default: `false`).
 
-- **Webhook:** Set `WebhookUrl` to your Discord webhook URL. `WebhookUsername`, `WebhookAvatarUrl`, and `WebhookImageUrl` customize its appearance.
-- **Bot:** Set `[Bot]` `ChannelId` to the numeric Discord channel ID. The first time you use bot mode, complete the Discord account-linking page opened in your browser. The hosted service must be set up separately before this works. The webhook username and avatar settings do not apply to bot messages; `WebhookImageUrl` still controls the image in embeds.
+- **Webhook:** Set `WebhookUrl` to your Discord webhook URL. `WebhookUsername` and `WebhookAvatarUrl` customize its appearance.
+- **Bot:** Set `[Bot]` `ChannelId` to the numeric Discord channel ID. The first time you use bot mode, complete the Discord account-linking page opened in your browser. The hosted service must be set up separately before this works. The webhook username and avatar settings do not apply to bot messages.
 
 The API address is built into the mod, but is not secret: it can be discovered from the mod or network traffic. The server issues the token after account linking; the mod saves it as plaintext in `BepInEx/config/glitchapotamus.discordhook.bot-token`. Do not share this file. The server must authenticate requests, authorize the requested channel, and protect itself against abuse.
 
@@ -28,7 +31,7 @@ If the server rejects the token with HTTP 401, the mod removes the local token a
 
 ### Bot API contract
 
-The server is not implemented in this repository. The mod uses the hardcoded HTTPS base URL `https://cc-haven.net/api/discord-hook`. Bot API requests use Windows WinHTTP with certificate validation, are JSON POSTs, reject redirects, and use 15-second network operation timeouts. Webhook delivery still uses Unity networking. The TypeScript service needs to implement:
+The server is not implemented in this repository. The mod uses the hardcoded HTTPS base URL `https://cc-haven.net/discord-hook/api`. Bot API requests use Windows WinHTTP with certificate validation, are JSON POSTs, reject redirects, and use 15-second network operation timeouts. Webhook delivery still uses Unity networking. The TypeScript service needs to implement:
 
 1. **`POST /link/start`** with `{}`. Return HTTP 200 and JSON:
    ```json
@@ -52,7 +55,7 @@ The server is not implemented in this repository. The mod uses the hardcoded HTT
 }
 ```
 
-In embed mode, `content` is an empty string and `embeds` is an array containing one Discord-style embed (including its configured image). Otherwise `embeds` is `null`. The channel ID is a string to avoid JavaScript number precision loss. Validate the token and authorize the linked account for the requested channel on every message; return HTTP 401 for an invalid or revoked token and HTTP 403 for a disallowed channel. Return a 2xx status only when the message is accepted. Do not log tokens or sensitive linking URLs. Delivery failures are logged in the game log; there is no automatic retry. Messages generated while linking wait for it to complete; if linking fails or expires, they are not sent.
+In embed mode, `content` is an empty string and `embeds` is an array containing one Discord-style embed. Otherwise `embeds` is `null`. The channel ID is a string to avoid JavaScript number precision loss. Validate the token and authorize the linked account for the requested channel on every message; return HTTP 401 for an invalid or revoked token and HTTP 403 for a disallowed channel. Return a 2xx status only when the message is accepted. Do not log tokens or sensitive linking URLs. Delivery failures are logged in the game log; there is no automatic retry. Messages generated while linking wait for it to complete; if linking fails or expires, they are not sent.
 
 > [!IMPORTANT]
 > If you use a mod manager like Gale, you can change the .cfg settings in the launcher itself.\

@@ -10,7 +10,7 @@ namespace DiscordHook.Utils.Discord;
 
 internal static class BotApiClient
 {
-    private static readonly Uri ApiBaseUri = new("https://cc-haven.net/api/discord-hook");
+    private static readonly Uri ApiBaseUri = new("https://cc-haven.net/discord-hook/api");
     private const int TimeoutMilliseconds = 15000;
     private const int MaxResponseBytes = 65536;
     private const uint SecureRequest = 0x00800000;

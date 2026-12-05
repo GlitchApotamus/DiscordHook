@@ -22,7 +22,7 @@ public class DiscordEmbed
     [JsonProperty("footer")]
     public EmbedFooter? Footer { get; set; }
 
-    [JsonProperty("image")]
+    [JsonProperty("image", NullValueHandling = NullValueHandling.Ignore)]
     public EmbedImage? Image { get; set; }
 
     [JsonProperty("thumbnail")]
