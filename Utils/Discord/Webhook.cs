@@ -66,36 +66,35 @@ public class DiscordWebhook : MonoBehaviour
             };
 
         var jsonPayload = JsonConvert.SerializeObject(payload, Formatting.Indented);
+        if (useBot)
+        {
+            var task = BotApiClient.PostAsync("/messages", jsonPayload, token);
+            while (!task.IsCompleted) yield return null;
+            if (task.IsFaulted)
+            {
+                Debug.LogError($"Discord Hook bot API request failed: {task.Exception!.GetBaseException().Message}");
+                yield break;
+            }
+            var result = task.Result;
+            if (!result.IsSuccess)
+            {
+                Debug.LogError($"Discord Hook bot API request failed (HTTP {result.StatusCode}).");
+                if (result.StatusCode == 401) DiscordHook.Instance.BotLink.RejectToken(token!);
+            }
+            yield break;
+        }
+
         byte[] jsonBytes = Encoding.UTF8.GetBytes(jsonPayload);
 
-        using UnityWebRequest request = new(useBot ? BotLink.ApiBaseUrl + "/messages" : config.WebhookUrl.Value, "POST");
+        using UnityWebRequest request = new(config.WebhookUrl.Value, "POST");
         request.uploadHandler = new UploadHandlerRaw(jsonBytes);
         request.downloadHandler = new DownloadHandlerBuffer();
         request.SetRequestHeader("Content-Type", "application/json");
-        if (useBot)
-        {
-            request.redirectLimit = 0;
-            request.timeout = 15;
-            request.SetRequestHeader("Authorization", $"Bearer {token}");
-        }
-
         yield return request.SendWebRequest();
 
-        if (request.result != UnityWebRequest.Result.Success ||
-            (useBot && (request.responseCode < 200 || request.responseCode >= 300)))
+        if (request.result != UnityWebRequest.Result.Success)
         {
-            if (useBot)
-            {
-                Debug.LogError($"Discord Hook bot API request failed (HTTP {request.responseCode}): {request.error}");
-                if (request.responseCode == 401)
-                {
-                    DiscordHook.Instance.BotLink.RejectToken(token!);
-                }
-            }
-            else
-            {
-                Debug.LogError($"Discord Hook Error: {request.downloadHandler.text}");
-            }
+            Debug.LogError($"Discord Hook Error: {request.downloadHandler.text}");
         }
     }
     public class IDiscordWebhook

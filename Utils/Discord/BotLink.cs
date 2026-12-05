@@ -1,18 +1,15 @@
 using System;
 using System.Collections;
 using System.IO;
-using System.Text;
 using BepInEx;
 using DiscordHook.Utils;
 using Newtonsoft.Json;
 using UnityEngine;
-using UnityEngine.Networking;
 
 namespace DiscordHook.Utils.Discord;
 
 internal sealed class BotLink
 {
-    internal const string ApiBaseUrl = "https://cc-haven.net/api/discord-hook";
     private static readonly string TokenPath = Path.Combine(Paths.ConfigPath, "glitchapotamus.discordhook.bot-token");
     private bool tokenLoaded;
     private string? token;
@@ -83,15 +80,21 @@ internal sealed class BotLink
     {
         try
         {
-            using var start = CreateRequest("/link/start", "{}");
-            yield return start.SendWebRequest();
-            if (!IsSuccessful(start))
+            var startTask = BotApiClient.PostAsync("/link/start", "{}");
+            while (!startTask.IsCompleted) yield return null;
+            if (startTask.IsFaulted)
             {
-                DiscordHook.Logger.LogError($"Could not start Discord account linking (HTTP {start.responseCode}): {start.error}");
+                DiscordHook.Logger.LogError($"Could not start Discord account linking: {startTask.Exception!.GetBaseException().Message}");
+                yield break;
+            }
+            var start = startTask.Result;
+            if (!start.IsSuccess)
+            {
+                DiscordHook.Logger.LogError($"Could not start Discord account linking (HTTP {start.StatusCode}).");
                 yield break;
             }
 
-            var link = ParseJson<LinkResponse>(start.downloadHandler.text);
+            var link = ParseJson<LinkResponse>(start.Body);
             if (link == null || !IsValidVerificationUrl(link.VerificationUrl) ||
                 !IsValidSecret(link.PollingToken) || link.ExpiresIn < 1 || link.ExpiresIn > 600 ||
                 link.Interval < 1 || link.Interval > 30)
@@ -109,15 +112,21 @@ internal sealed class BotLink
                 if (Time.realtimeSinceStartup >= deadline) break;
 
                 var json = JsonConvert.SerializeObject(new { polling_token = link.PollingToken });
-                using var poll = CreateRequest("/link/poll", json);
-                yield return poll.SendWebRequest();
-                if (!IsSuccessful(poll))
+                var pollTask = BotApiClient.PostAsync("/link/poll", json);
+                while (!pollTask.IsCompleted) yield return null;
+                if (pollTask.IsFaulted)
                 {
-                    DiscordHook.Logger.LogError($"Discord account linking failed (HTTP {poll.responseCode}): {poll.error}");
+                    DiscordHook.Logger.LogError($"Discord account linking failed: {pollTask.Exception!.GetBaseException().Message}");
+                    yield break;
+                }
+                var poll = pollTask.Result;
+                if (!poll.IsSuccess)
+                {
+                    DiscordHook.Logger.LogError($"Discord account linking failed (HTTP {poll.StatusCode}).");
                     yield break;
                 }
 
-                var result = ParseJson<PollResponse>(poll.downloadHandler.text);
+                var result = ParseJson<PollResponse>(poll.Body);
                 if (result?.Status == "pending") continue;
                 if (result?.Status != "authorized" || !IsValidSecret(result.Token))
                 {
@@ -152,22 +161,6 @@ internal sealed class BotLink
             IsLinking = false;
         }
     }
-
-    private static UnityWebRequest CreateRequest(string path, string json)
-    {
-        var request = new UnityWebRequest(ApiBaseUrl + path, "POST")
-        {
-            uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json)),
-            downloadHandler = new DownloadHandlerBuffer(),
-            redirectLimit = 0,
-            timeout = 15
-        };
-        request.SetRequestHeader("Content-Type", "application/json");
-        return request;
-    }
-
-    private static bool IsSuccessful(UnityWebRequest request) =>
-        request.result == UnityWebRequest.Result.Success && request.responseCode >= 200 && request.responseCode < 300;
 
     private static T? ParseJson<T>(string json) where T : class
     {

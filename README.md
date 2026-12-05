@@ -28,7 +28,7 @@ If the server rejects the token with HTTP 401, the mod removes the local token a
 
 ### Bot API contract
 
-The server is not implemented in this repository. The mod uses the hardcoded HTTPS base URL `https://cc-haven.net/api/discord-hook`. All API requests are JSON POSTs, reject redirects, and time out after 15 seconds. The TypeScript service needs to implement:
+The server is not implemented in this repository. The mod uses the hardcoded HTTPS base URL `https://cc-haven.net/api/discord-hook`. Bot API requests use Windows WinHTTP with certificate validation, are JSON POSTs, reject redirects, and use 15-second network operation timeouts. Webhook delivery still uses Unity networking. The TypeScript service needs to implement:
 
 1. **`POST /link/start`** with `{}`. Return HTTP 200 and JSON:
    ```json
