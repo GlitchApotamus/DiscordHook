@@ -76,8 +76,8 @@ internal static class MyPluginInfo {
     <!-- Build with tcli -->
     <Exec Command="dotnet tcli build --config-path &quot;$(ProjectDir)Thunderstore/config.toml&quot; --package-version $(NVersion)" />
     <!-- Publish package -->
-    <Exec Command="dotnet tcli publish --config-path &quot;$(ProjectDir)Thunderstore/config.toml&quot; --file &quot;$(ProjectDir)..\Packages\GlitchApotamus-DiscordHook-$(NVersion).zip&quot;" />
+    <Exec Command="dotnet tcli publish --config-path &quot;$(ProjectDir)Thunderstore/config.toml&quot; --file &quot;$(ProjectDir)dist\GlitchApotamus-DiscordHook-$(NVersion).zip&quot;" />
     <!-- GitHub Release -->
-    <Exec Command="gh release create v$(NVersion) &quot;$(ProjectDir)..\Packages\GlitchApotamus-DiscordHook-$(NVersion).zip&quot; --title &quot;DiscordHook v$(NVersion)&quot; --notes &quot;**Full Changelog**: https://github.com/GlitchApotamus/DiscordHook/compare/$(PVersion)...$(NVersion)&quot;" />
+    <Exec Command="gh release create v$(NVersion) &quot;$(ProjectDir)dist\GlitchApotamus-DiscordHook-$(NVersion).zip&quot; --title &quot;DiscordHook v$(NVersion)&quot; --notes &quot;**Full Changelog**: https://github.com/GlitchApotamus/DiscordHook/compare/$(PVersion)...$(NVersion)&quot;" />
   </Target>
 </Project>

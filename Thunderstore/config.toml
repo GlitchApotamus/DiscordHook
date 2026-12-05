@@ -17,7 +17,7 @@ Zehs-REPOLib = "2.0.1"
 [build]
 icon = "./icon.png"
 readme = "../README.md"
-outdir = "../../Packages"
+outdir = "../dist"
 
 [[build.copy]]
 source = "../bin/Release/netstandard2.1/glitchapotamus.discordhook.dll"
