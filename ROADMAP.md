@@ -10,8 +10,7 @@ This roadmap describes the current code and possible future work, not a release 
 - [x] Provide the mod side of browser-based Discord account linking, token storage, and relinking after a token is rejected. This requires the future hosted service.
 - [x] Validate the selected delivery configuration and log request failures. Bot requests do not follow redirects or retry automatically.
 - [x] Send notifications for starting the game, hosting a lobby, locking and unlocking it, members joining and leaving, and the local player leaving or closing a lobby.
-- [x] Include a Steam lobby join link and the next level number when a lobby is unlocked.
-- [x] Send a possible-crash notification when the Steam manager is destroyed after at least one completed level without a recorded lobby closure.
+- [x] Include a Steam lobby join link and, when available, the next level number when a lobby is unlocked.
 - [x] Log player death and revive RPCs.
 - [x] Provide Thunderstore packaging configuration and release/version scripts.
 
@@ -19,6 +18,7 @@ This roadmap describes the current code and possible future work, not a release 
 
 - Player deaths and revives are logged, not sent to Discord or counted by the tracker. The tracker is a stub: its death, revive, and kill increment methods only log their current values; its damage methods update counters, but no gameplay hooks use them.
 - Valuable placement, player attribution, pad extraction totals, and level totals are not implemented.
+- Crash notifications are unavailable: the current Steam lobby manager no longer has the old destruction hook, and a process crash cannot reliably send a message from the crashed process.
 - The hosted bot and its API still need to be developed and deployed. See the [bot API contract](README.md#bot-api-contract).
 - The README notes a minor incompatibility with the Serverlist mod.
 

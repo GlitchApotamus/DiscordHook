@@ -5,11 +5,9 @@ using Steamworks.Data;
 
 namespace DiscordHook.Patches;
 
-[HarmonyPatch(typeof(SteamManager))]
-public class SteamManagerPatches
+[HarmonyPatch]
+public class SteamLobbyManagerPatches
 {
-    private static Lobby currentLobby;
-    private static bool lobbyClosed = false;
     private static bool awakeCalled = false;
     private static string GetLobbyLink(SteamId lobbyId, SteamId ownerId)
     {
@@ -19,12 +17,16 @@ public class SteamManagerPatches
 
 
     [HarmonyPostfix]
-    [HarmonyPatch("Awake")]
-    public static void OnAwake()
+    [HarmonyPatch("Platforms.PlatformManager, Assembly-CSharp", "Awake")]
+    public static void OnPlatformAwake()
     {
-        currentLobby = SteamManager.instance.currentLobby;
         if (!awakeCalled)
         {
+            if (!SteamClient.IsValid)
+            {
+                DiscordHook.Logger.LogWarning("Steam is not initialized; the game-start notification was not sent.");
+                return;
+            }
             new DiscordMessage().PostDiscordMessage(message: $"{SteamClient.Name} has started playing REPO!",
                 embed: new DiscordEmbed
                 {
@@ -36,7 +38,7 @@ public class SteamManagerPatches
     }
 
     [HarmonyPostfix]
-    [HarmonyPatch("LockLobby")]
+    [HarmonyPatch("SteamLobbyManager, Assembly-CSharp", "LockLobby")]
     public static void OnLobbyLocked()
     {
         new DiscordMessage().PostDiscordMessage(message: $"The lobby is now locked.", embed: new DiscordEmbed
@@ -47,73 +49,66 @@ public class SteamManagerPatches
     }
 
     [HarmonyPostfix]
-    [HarmonyPatch("UnlockLobby")]
-    public static void OnLobbyUnlocked()
+    [HarmonyPatch("SteamLobbyManager, Assembly-CSharp", "UnlockLobby")]
+    public static void OnLobbyUnlocked(Lobby ___currentLobby)
     {
-        var owner = currentLobby.Owner;
-        int currentLevelNumber = RunManager.instance.levelsCompleted;
-        new DiscordMessage().PostDiscordMessage(message: $"[{owner.Name}'s Lobby]({GetLobbyLink(currentLobby.Id, owner.Id)}) is now open. We will be moving to level number {currentLevelNumber + 1}!",
+        var lobby = ___currentLobby;
+        var owner = lobby.Owner;
+        string message = $"[{owner.Name}'s Lobby]({GetLobbyLink(lobby.Id, owner.Id)}) is now open.";
+        if (RunManager.instance != null)
+        {
+            message += $" We will be moving to level number {RunManager.instance.levelsCompleted + 1}!";
+        }
+        new DiscordMessage().PostDiscordMessage(message: message,
             embed: new DiscordEmbed
             {
-                Description = $"[{owner.Name}'s Lobby]({GetLobbyLink(currentLobby.Id, owner.Id)}) is now open. We will be moving to level number {currentLevelNumber + 1}!",
+                Description = message,
                 Color = 65280,
             });
     }
 
     [HarmonyPostfix]
-    [HarmonyPatch("OnLobbyMemberJoined")]
+    [HarmonyPatch("SteamLobbyManager, Assembly-CSharp", "OnLobbyMemberJoined")]
     public static void OnLobbyJoined(Lobby _lobby, Friend _friend)
     {
-        if (_friend.Name == _lobby.Owner.Name) return;
-        new DiscordMessage().PostDiscordMessage(message: $"{_friend.Name} has joined {_lobby.Owner.Name}'s lobby. Lobby count: {_lobby.MemberCount}/{_lobby.MaxMembers}", embed: new DiscordEmbed
+        var lobby = _lobby;
+        var friend = _friend;
+        if (friend.Name == lobby.Owner.Name) return;
+        new DiscordMessage().PostDiscordMessage(message: $"{friend.Name} has joined {lobby.Owner.Name}'s lobby. Lobby count: {lobby.MemberCount}/{lobby.MaxMembers}", embed: new DiscordEmbed
         {
-            Description = $"{_friend.Name} has joined {_lobby.Owner.Name}'s lobby. Lobby count: {_lobby.MemberCount}/{_lobby.MaxMembers}",
+            Description = $"{friend.Name} has joined {lobby.Owner.Name}'s lobby. Lobby count: {lobby.MemberCount}/{lobby.MaxMembers}",
             Color = 65280,
         });
     }
 
     [HarmonyPostfix]
-    [HarmonyPatch("OnLobbyMemberLeft")]
+    [HarmonyPatch("SteamLobbyManager, Assembly-CSharp", "OnLobbyMemberLeft")]
     public static void OnLobbyLeft(Lobby _lobby, Friend _friend)
     {
-        if (_friend.Name == _lobby.Owner.Name) return;
-        new DiscordMessage().PostDiscordMessage(message: $"{_friend.Name} has left {_lobby.Owner.Name}'s Lobby. Lobby count: {_lobby.MemberCount}/{_lobby.MaxMembers}", embed: new DiscordEmbed
+        var lobby = _lobby;
+        var friend = _friend;
+        if (friend.Name == lobby.Owner.Name) return;
+        new DiscordMessage().PostDiscordMessage(message: $"{friend.Name} has left {lobby.Owner.Name}'s Lobby. Lobby count: {lobby.MemberCount}/{lobby.MaxMembers}", embed: new DiscordEmbed
         {
-            Description = $"{_friend.Name} has left {_lobby.Owner.Name}'s Lobby. Lobby count: {_lobby.MemberCount}/{_lobby.MaxMembers}",
+            Description = $"{friend.Name} has left {lobby.Owner.Name}'s Lobby. Lobby count: {lobby.MemberCount}/{lobby.MaxMembers}",
             Color = 16711680,
         });
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch("OnDestroy")]
-    public static void OnDestroy()
+    [HarmonyPrefix]
+    [HarmonyPatch("SteamLobbyManager, Assembly-CSharp", "LeaveLobby")]
+    public static void OnLeaveLobby(Lobby ___currentLobby)
     {
-        int currentLevelNumber = RunManager.instance.levelsCompleted;
-        if (currentLevelNumber == 0) return;
-        if (!lobbyClosed)
-        {
-            new DiscordMessage().PostDiscordMessage(message: "The Lobby has taken a wild turn into CrashMania!", embed: new DiscordEmbed
-            {
-                Description = "The Lobby has taken a wild turn into CrashMania!",
-                Color = 16711680,
-            });
-        }
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch("LeaveLobby")]
-    public static void OnLeaveLobby()
-    {
-        var lobby = SteamManager.instance.currentLobby;
+        var lobby = ___currentLobby;
+        if (!SteamClient.IsValid || (ulong)lobby.Id == 0) return;
         var owner = lobby.Owner;
-        if (SteamClient.Name == owner.Name)
+        if (SteamClient.SteamId == owner.Id)
         {
             new DiscordMessage().PostDiscordMessage(message: $"{SteamClient.Name} has closed their lobby.", embed: new DiscordEmbed
             {
                 Description = $"{SteamClient.Name} has closed their lobby.",
                 Color = 16711680,
             });
-            lobbyClosed = true;
             return;
         }
         new DiscordMessage().PostDiscordMessage(message: $"{SteamClient.Name} has left {owner.Name}'s Lobby.", embed: new DiscordEmbed
@@ -124,19 +119,20 @@ public class SteamManagerPatches
     }
 
     [HarmonyPostfix]
-    [HarmonyPatch("OnLobbyEntered")]
+    [HarmonyPatch("SteamLobbyManager, Assembly-CSharp", "OnLobbyEntered")]
     public static void OnJoinLobby(Lobby _lobby)
     {
-        if (_lobby.Owner.Name == SteamClient.Name) return;
-        new DiscordMessage().PostDiscordMessage(message: $"{SteamClient.Name} has joined {_lobby.Owner.Name}'s lobby.", embed: new DiscordEmbed
+        var lobby = _lobby;
+        if (lobby.Owner.Name == SteamClient.Name) return;
+        new DiscordMessage().PostDiscordMessage(message: $"{SteamClient.Name} has joined {lobby.Owner.Name}'s lobby.", embed: new DiscordEmbed
         {
-            Description = $"{SteamClient.Name} has joined {_lobby.Owner.Name}'s lobby.",
+            Description = $"{SteamClient.Name} has joined {lobby.Owner.Name}'s lobby.",
             Color = 65280,
         });
     }
 
     [HarmonyPostfix]
-    [HarmonyPatch("HostLobby")]
+    [HarmonyPatch("SteamLobbyManager, Assembly-CSharp", "HostLobby")]
     public static void OnHostLobby()
     {
         new DiscordMessage().PostDiscordMessage(message: $"{SteamClient.Name} is now hosting a lobby, please stand by for the invite link....", embed: new DiscordEmbed

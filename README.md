@@ -13,7 +13,7 @@ If you like my mod, I would very appreciate if u leave a like 💜
 
 ## Prerequisites
 
-
+This version targets the Steam game version that uses `SteamLobbyManager` and `Platforms.PlatformManager`. Older versions using `SteamManager` are not supported by these patches.
 
 ## Configuration
 
