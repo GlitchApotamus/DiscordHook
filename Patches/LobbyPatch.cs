@@ -12,7 +12,7 @@ public class SteamLobbyManagerPatches
     private static string GetLobbyLink(SteamId lobbyId, SteamId ownerId)
     {
         var gameId = SteamClient.AppId;
-        return $"https://steamuri.com/joinlobby/{gameId}/{lobbyId}/{ownerId}";
+        return $" https://linkoid.github.io/steamuri/{gameId}/{lobbyId}/{ownerId}";
     }
 
 
