@@ -26,13 +26,13 @@ This mod is intentionally webhook-only to comply with Thunderstore rules for Dis
 
 ## Publishing
 
-Release builds publish to Thunderstore and require a team service-account API token in the `TCLI_AUTH_TOKEN` environment variable. In PowerShell, set or replace it for the current terminal without displaying the token:
+Release builds publish to Thunderstore using the local `.tcli-auth` file. Add your Thunderstore token there and keep it out of source control. The repo includes `.tcli-auth.example` as a template with the placeholder `replace_me`.
 
-```powershell
-$env:TCLI_AUTH_TOKEN = [System.Net.NetworkCredential]::new('', (Read-Host 'Thunderstore token' -AsSecureString)).Password
+```text
+.tcli-auth
 ```
 
-Create a service account under your Thunderstore team's settings if you need a new token. The check verifies only that a token is present, not that it is valid. Do not commit or share the token.
+Create a service account under your Thunderstore team's settings if you need a new token. The build checks that the file contains a non-empty token value, but it does not validate that the token is otherwise correct. Do not commit or share the token.
 
 ## Any Problems?
 
