@@ -6,8 +6,8 @@
     <AssemblyName>glitchapotamus.discordhook</AssemblyName>
     <Product>DiscordHook</Product>
     <Authors>GlitchApotamus</Authors>
-    <PVersion>0.1.1</PVersion>
-    <NVersion>0.1.2</NVersion>
+    <PVersion>1.0.1</PVersion>
+    <NVersion>1.0.2</NVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>11</LangVersion>
   </PropertyGroup>
@@ -38,10 +38,8 @@
     <PackageReference Include="Zehs.REPOLib" Version="4.5.1" />
     <PackageReference Include="BepInEx.Core" Version="5.*" ExcludeAssets="runtime" />
     <PackageReference Include="System.Text.Json" Version="9.0.0" />
-    <PackageReference Include="UnityEngine.Modules" Version="2022.3.21" IncludeAssets="compile" PrivateAssets="all" />
-    <PackageReference Include="R.E.P.O.GameLibs.Steam" Version="*-*" PrivateAssets="all">
-      <Publicize>true</Publicize>
-    </PackageReference>
+    <PackageReference Include="UnityEngine.Modules" Version="6000.3.26" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="R.E.P.O.Modding.GameLibs.Steam" Version="*-*" PrivateAssets="all" />
   </ItemGroup>
   <Target Name="AddGeneratedFile" BeforeTargets="BeforeCompile;CoreCompile" Inputs="$(MSBuildAllProjects)" Outputs="$(IntermediateOutputPath)GeneratedFile.cs">
     <PropertyGroup>
@@ -72,11 +70,16 @@ internal static class MyPluginInfo {
   </ItemGroup>
   <Target Name="PublishThunderstore" AfterTargets="PostBuildEvent" Condition="'$(Configuration)' == 'Release'">
     <!-- Run version bump -->
-    <Exec Command="if $(OS) == 'Windows_NT' (powershell -ExecutionPolicy Bypass -File &quot;$(ProjectDir)scripts/update-version.ps1&quot;) else (bash &quot;$(ProjectDir)scripts/update-version.sh&quot;)" />
+    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="powershell -ExecutionPolicy Bypass -File &quot;$(ProjectDir)scripts/update-version.ps1&quot;" />
+    <Exec Condition="'$(OS)' != 'Windows_NT'" Command="bash &quot;$(ProjectDir)scripts/update-version.sh&quot;" />
     <!-- Build with tcli -->
     <Exec Command="dotnet tcli build --config-path &quot;$(ProjectDir)Thunderstore/config.toml&quot; --package-version $(NVersion)" />
     <!-- Publish package -->
-    <Exec Command="dotnet tcli publish --config-path &quot;$(ProjectDir)Thunderstore/config.toml&quot; --file &quot;$(ProjectDir)dist\GlitchApotamus-DiscordHook-$(NVersion).zip&quot;" />
+    <Exec Command="dotnet tcli publish --config-path &quot;$(ProjectDir)Thunderstore/config.toml&quot; --file &quot;$(ProjectDir)dist\GlitchApotamus-DiscordHook-$(NVersion).zip&quot;" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" ItemName="ThunderstorePublishOutput" />
+      <Output TaskParameter="ExitCode" PropertyName="ThunderstorePublishExitCode" />
+    </Exec>
+    <Error Condition="'$(ThunderstorePublishExitCode)' != '0'" Text="Thunderstore publish failed (exit code $(ThunderstorePublishExitCode)): @(ThunderstorePublishOutput, ' ')" />
     <!-- GitHub Release -->
     <Exec Command="gh release create v$(NVersion) &quot;$(ProjectDir)dist\GlitchApotamus-DiscordHook-$(NVersion).zip&quot; --title &quot;DiscordHook v$(NVersion)&quot; --notes &quot;**Full Changelog**: https://github.com/GlitchApotamus/DiscordHook/compare/$(PVersion)...$(NVersion)&quot;" />
   </Target>
