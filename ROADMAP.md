@@ -6,9 +6,8 @@ This roadmap describes the current code and possible future work, not a release 
 
 - [x] Load as a BepInEx plugin, bind configuration, and apply Harmony patches.
 - [x] Send Discord messages as plain text or embeds, with configurable webhook username and avatar.
-- [x] Select direct Discord webhook delivery (the default) or a hosted bot API. Bot mode sends an HTTPS POST with a channel ID, a bearer token, and a Discord-style message payload; the API itself is not part of this repository.
-- [x] Provide the mod side of browser-based Discord account linking, token storage, and relinking after a token is rejected. This requires the future hosted service.
-- [x] Validate the selected delivery configuration and log request failures. Bot requests do not follow redirects or retry automatically.
+- [x] Send direct Discord webhook notifications using the configured webhook URL, username, and avatar settings.
+- [x] Validate the webhook configuration and log request failures.
 - [x] Send notifications for starting the game, hosting a lobby, locking and unlocking it, members joining and leaving, and the local player leaving or closing a lobby.
 - [x] Include a Steam lobby join link and, when available, the next level number when a lobby is unlocked.
 - [x] Announce transitions to numbered gameplay levels, shops, and the disposal arena in either delivery mode.
@@ -20,7 +19,6 @@ This roadmap describes the current code and possible future work, not a release 
 - Player deaths and revives are not counted by the tracker. The tracker is a stub: its death, revive, and kill increment methods only log their current values; its damage methods update counters, but no gameplay hooks use them.
 - Valuable placement, player attribution, pad extraction totals, and level totals are not implemented.
 - Crash notifications are unavailable: the current Steam lobby manager no longer has the old destruction hook, and a process crash cannot reliably send a message from the crashed process.
-- The hosted bot and its API still need to be developed and deployed. See the [bot API contract](README.md#bot-api-contract).
 - The README notes a minor incompatibility with the Serverlist mod.
 
 ## Phase 1: Verify game events and tracking rules
@@ -48,22 +46,19 @@ This roadmap describes the current code and possible future work, not a release 
 
 - [ ] Add a readable per-pad summary listing extracted valuables, their values and attributed players, followed by the pad total.
 - [ ] Add an end-of-level summary containing each pad total and the overall level total. Distinguish incomplete or interrupted results from completed levels.
-- [ ] Support both plain-text and embed output in webhook and bot modes. Handle Discord message/embed size limits without losing totals.
+- [ ] Support both plain-text and embed output in webhook mode. Handle Discord message/embed size limits without losing totals.
 - [ ] Add configuration for extraction reporting and document the expected output, privacy implications, and multiplayer installation requirements.
 - [ ] Test both delivery modes and message formats, including long item lists and unknown placers.
 
 **Milestone:** Players can see who placed extracted valuables and compare each pad's earnings with the level total in Discord.
 
-## Phase 4: Hosted bot and API
+## Phase 4: Webhook-only polish
 
-- [ ] Implement and deploy the TypeScript service separately on the owner's server at the hardcoded base URL.
-- [ ] Implement the documented linking and message POST contracts, authenticate server-issued per-user tokens, authorize the requested channel, and post using the Discord bot's permissions.
-- [ ] Add input validation, rate limiting, safe logging, token issuance/revocation, and operational monitoring. Treat all mod-supplied data as untrusted.
-- [ ] Test accepted requests, invalid credentials, unauthorized channels, malformed payloads, Discord failures, and server availability.
-- [ ] If structured extraction events are needed beyond the current message payload, design and document a versioned API contract before changing the mod and service; preserve existing clients or provide a migration path.
-- [ ] Consider bounded retries and duplicate prevention together so transient failures do not produce repeated Discord messages.
+- [ ] Keep webhook delivery robust for Discord API rate limits and transient errors.
+- [ ] Review embed and content payload sizing for longer messages and edge cases.
+- [ ] Continue polishing the mod around the supported webhook-only workflow.
 
-**Milestone:** A configured user can send a message through the deployed bot to an authorized channel, with failures surfaced clearly.
+**Milestone:** A configured user can send webhook messages reliably without additional API dependencies.
 
 ## Phase 5: Additional statistics and polish
 
