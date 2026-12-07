@@ -17,27 +17,50 @@ internal sealed class DiscordHook : BaseUnityPlugin
     private ManualLogSource _logger => base.Logger;
     internal Harmony? Harmony { get; set; }
     internal static DiscordHookConfig? BoundConfig { get; private set; }
-    internal BotLink BotLink { get; } = new();
+    private bool _webhookValidationNotified;
+
     private void Awake()
     {
         if (Instance == null) Instance = this;
         BoundConfig = new DiscordHookConfig(base.Config);
-        var validationError = BoundConfig.GetValidationError();
-        if (validationError != null)
-        {
-            Logger.LogError($"{validationError}{Environment.NewLine}You can find the config file in the BepInEx/config folder.{Environment.NewLine}Disabling the plugin!");
-            return;
-        }
+        BoundConfig.WebhookUrl.SettingChanged += (_, _) => HandleWebhookConfigChanged();
 
         this.gameObject.transform.parent = null;
         this.gameObject.hideFlags = HideFlags.HideAndDontSave;
         Patch();
-        if (BoundConfig.DeliveryMode.Value == DeliveryMode.Bot)
-        {
-            BotLink.EnsureLinking();
-        }
+        HandleWebhookConfigChanged();
         Logger.LogInfo($"{MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION} has loaded!");
+    }
 
+    private void HandleWebhookConfigChanged()
+    {
+        if (BoundConfig == null)
+        {
+            return;
+        }
+
+        var validationError = BoundConfig.GetValidationError();
+        if (validationError != null)
+        {
+            _webhookValidationNotified = false;
+            Logger.LogWarning($"{validationError}{Environment.NewLine}You can find the config file in the BepInEx/config folder.{Environment.NewLine}Waiting for a valid WebhookUrl before sending notifications.");
+            return;
+        }
+
+        if (_webhookValidationNotified)
+        {
+            return;
+        }
+
+        _webhookValidationNotified = true;
+        Logger.LogInfo("Webhook URL is valid. Sending a confirmation message.");
+        new DiscordMessage().PostDiscordMessage(
+            message: "Discord Hook is configured and ready!",
+            embed: new DiscordEmbed
+            {
+                Description = "Discord Hook is configured and ready!",
+                Color = 65280,
+            });
     }
 
     internal void Patch()

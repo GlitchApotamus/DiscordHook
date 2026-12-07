@@ -24,58 +24,15 @@ public class DiscordWebhook : MonoBehaviour
             Debug.LogError($"Discord Hook configuration error: {validationError}");
             yield break;
         }
-        bool useBot = config.DeliveryMode.Value == DeliveryMode.Bot;
-        string? token = null;
-        if (useBot)
+        object payload = new
         {
-            var link = DiscordHook.Instance.BotLink;
-            link.EnsureLinking();
-            while (link.IsLinking) yield return null;
-            token = link.Token;
-            if (token == null)
-            {
-                Debug.LogError("Discord Hook bot message was not sent because account linking failed.");
-                yield break;
-            }
-            if (config.DeliveryMode.Value != DeliveryMode.Bot || config.GetValidationError() != null)
-            {
-                Debug.LogError("Discord Hook bot message was not sent because the configuration changed while linking.");
-                yield break;
-            }
-        }
-        object payload = useBot
-            ? new
-            {
-                channel_id = config.BotChannelId.Value,
-                content = webhook.Message,
-                embeds = webhook.Embed != null ? new[] { webhook.Embed } : null
-            }
-            : new
-            {
-                username = webhook.Username,
-                avatar_url = webhook.AvatarUrl,
-                content = webhook.Message,
-                embeds = webhook.Embed != null ? new[] { webhook.Embed } : null
-            };
+            username = webhook.Username,
+            avatar_url = webhook.AvatarUrl,
+            content = webhook.Message,
+            embeds = webhook.Embed != null ? new[] { webhook.Embed } : null
+        };
 
         var jsonPayload = JsonConvert.SerializeObject(payload, Formatting.Indented);
-        if (useBot)
-        {
-            var task = BotApiClient.PostAsync("/messages", jsonPayload, token);
-            while (!task.IsCompleted) yield return null;
-            if (task.IsFaulted)
-            {
-                Debug.LogError($"Discord Hook bot API request failed: {task.Exception!.GetBaseException().Message}");
-                yield break;
-            }
-            var result = task.Result;
-            if (!result.IsSuccess)
-            {
-                Debug.LogError($"Discord Hook bot API request failed (HTTP {result.StatusCode}).");
-                if (result.StatusCode == 401) DiscordHook.Instance.BotLink.RejectToken(token!);
-            }
-            yield break;
-        }
 
         byte[] jsonBytes = Encoding.UTF8.GetBytes(jsonPayload);
 
