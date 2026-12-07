@@ -34,4 +34,4 @@ target = "CHANGELOG.md"
 [publish]
 communities = [ "repo" ]
 [publish.categories]
-repo = [ "mods", "misc", "serverside", "aigenerated" ]
+repo = [ "mods", "misc", "serverside" ]

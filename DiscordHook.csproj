@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <!-- Project Properties -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
@@ -72,21 +72,22 @@ internal static class MyPluginInfo {
     </ReadLinesFromFile>
     <PropertyGroup>
       <TCLI_AUTH_TOKEN Condition="'@(TcliAuthLines)' != '' and '@(TcliAuthLines)' != 'replace_me'">@(TcliAuthLines)</TCLI_AUTH_TOKEN>
+      <TCLI_AUTH_TOKEN Condition="'$(TCLI_AUTH_TOKEN)' == ''">replace_me</TCLI_AUTH_TOKEN>
     </PropertyGroup>
   </Target>
   <Target Name="PublishThunderstore" AfterTargets="PostBuildEvent" Condition="'$(Configuration)' == 'Release'">
     <!-- Run version bump -->
-    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="powershell -ExecutionPolicy Bypass -File &quot;$(ProjectDir)scripts/update-version.ps1&quot;" />
-    <Exec Condition="'$(OS)' != 'Windows_NT'" Command="bash &quot;$(ProjectDir)scripts/update-version.sh&quot;" />
+    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="powershell -ExecutionPolicy Bypass -File &quot;$(ProjectDir)scripts/update-version.ps1&quot;" EnvironmentVariables="TCLI_AUTH_TOKEN=$(TCLI_AUTH_TOKEN)" />
+    <Exec Condition="'$(OS)' != 'Windows_NT'" Command="bash &quot;$(ProjectDir)scripts/update-version.sh&quot;" EnvironmentVariables="TCLI_AUTH_TOKEN=$(TCLI_AUTH_TOKEN)" />
     <!-- Build with tcli -->
-    <Exec Command="dotnet tcli build --config-path &quot;$(ProjectDir)Thunderstore/config.toml&quot; --package-version $(NVersion)" />
+    <Exec Command="dotnet tcli build --config-path &quot;$(ProjectDir)Thunderstore/config.toml&quot; --package-version $(NVersion)" EnvironmentVariables="TCLI_AUTH_TOKEN=$(TCLI_AUTH_TOKEN)" />
     <!-- Publish package -->
-    <Exec Command="dotnet tcli publish --config-path &quot;$(ProjectDir)Thunderstore/config.toml&quot; --file &quot;$(ProjectDir)dist\GlitchApotamus-DiscordHook-$(NVersion).zip&quot;" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+    <Exec Command="dotnet tcli publish --config-path &quot;$(ProjectDir)Thunderstore/config.toml&quot; --file &quot;$(ProjectDir)dist\GlitchApotamus-DiscordHook-$(NVersion).zip&quot;" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" EnvironmentVariables="TCLI_AUTH_TOKEN=$(TCLI_AUTH_TOKEN)">
       <Output TaskParameter="ConsoleOutput" ItemName="ThunderstorePublishOutput" />
       <Output TaskParameter="ExitCode" PropertyName="ThunderstorePublishExitCode" />
     </Exec>
     <Error Condition="'$(ThunderstorePublishExitCode)' != '0'" Text="Thunderstore publish failed (exit code $(ThunderstorePublishExitCode)): @(ThunderstorePublishOutput, ' ')" />
     <!-- GitHub Release -->
-    <Exec Command="gh release create v$(NVersion) &quot;$(ProjectDir)dist\GlitchApotamus-DiscordHook-$(NVersion).zip&quot; --title &quot;DiscordHook v$(NVersion)&quot; --notes &quot;**Full Changelog**: https://github.com/GlitchApotamus/DiscordHook/compare/$(PVersion)...$(NVersion)&quot;" />
+    <Exec Command="gh release create v$(NVersion) &quot;$(ProjectDir)dist\GlitchApotamus-DiscordHook-$(NVersion).zip&quot; --title &quot;DiscordHook v$(NVersion)&quot; --notes &quot;**Full Changelog**: https://github.com/GlitchApotamus/DiscordHook/compare/$(PVersion)...$(NVersion)&quot;" EnvironmentVariables="TCLI_AUTH_TOKEN=$(TCLI_AUTH_TOKEN)" />
   </Target>
 </Project>
