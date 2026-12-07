@@ -6,8 +6,8 @@
     <AssemblyName>glitchapotamus.discordhook</AssemblyName>
     <Product>DiscordHook</Product>
     <Authors>GlitchApotamus</Authors>
-    <PVersion>1.0.1</PVersion>
-    <NVersion>1.0.2</NVersion>
+    <PVersion>1.0.2</PVersion>
+    <NVersion>1.0.3</NVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>11</LangVersion>
   </PropertyGroup>
