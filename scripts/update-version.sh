@@ -1,6 +1,11 @@
 #!usr/bin/env bash
 
 set -e
+if [[ ! "${TCLI_AUTH_TOKEN:-}" =~ [^[:space:]] ]]; then
+  echo "error DH001: TCLI_AUTH_TOKEN must be set in the build process before updating the release version." >&2
+  exit 1
+fi
+
 cd "$(dirname "$0")/.." || exit 1
 
 

@@ -1,9 +1,14 @@
+if ([string]::IsNullOrWhiteSpace($env:TCLI_AUTH_TOKEN)) {
+    [Console]::Error.WriteLine("error DH001: TCLI_AUTH_TOKEN must be set in the build process before updating the release version.")
+    exit 1
+}
+
 Set-Location "$PSScriptRoot/.."
 
 $csproj = Get-ChildItem -Filter *.csproj | Select-Object -First 1
 
 if (-not $csproj) {
-    Write-Error "No .csproj file found."
+    [Console]::Error.WriteLine("error DH002: No .csproj file found.")
     exit 1
 }
 
@@ -16,7 +21,7 @@ $pVersionNode = $xml.SelectSingleNode("//PVersion")
 $nVersionNode = $xml.SelectSingleNode("//NVersion")
 
 if (-not $pVersionNode -or -not $nVersionNode) {
-    Write-Error "Missing <PVersion> or <NVersion> tags."
+    [Console]::Error.WriteLine("error DH003: Missing PVersion or NVersion tags.")
     exit 2
 }
 
@@ -28,8 +33,8 @@ Write-Host "[INFO] Current NVersion: $nVersion"
 
 # Split and bump
 $parts = $nVersion -split '\.'
-if ($parts.Length -ne 3) {
-    Write-Error "NVersion '$nVersion' is not in the expected format (X.Y.Z)"
+if ($nVersion -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+    [Console]::Error.WriteLine("error DH004: NVersion must be in the format X.Y.Z.")
     exit 3
 }
 
