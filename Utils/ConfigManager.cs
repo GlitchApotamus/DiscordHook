@@ -7,20 +7,14 @@ using UnityEngine;
 
 namespace DiscordHook.Utils;
 
-enum DeliveryMode
-{
-    Webhook,
-    Bot
-}
-
 class DiscordHookConfig
 {
     public readonly ConfigEntry<bool> SendAsEmbed;
-    public readonly ConfigEntry<DeliveryMode> DeliveryMode;
     public readonly ConfigEntry<string> WebhookUrl;
     public readonly ConfigEntry<string> WebhookUsername;
     public readonly ConfigEntry<string> WebhookAvatarUrl;
-    public readonly ConfigEntry<string> BotChannelId;
+
+    public bool IsReady => GetValidationError() == null;
     public DiscordHookConfig(ConfigFile cfg)
     {
         cfg.SaveOnConfigSet = false;
@@ -30,13 +24,6 @@ class DiscordHookConfig
             "SendAsEmbed",
             false,
             new ConfigDescription("Whether to send this message as an embed.")
-        );
-
-        DeliveryMode = cfg.Bind(
-            "Settings",
-            "DeliveryMode",
-            Utils.DeliveryMode.Webhook,
-            new ConfigDescription("Send messages directly with Webhook or through the hosted Bot API.")
         );
 
         WebhookUrl = cfg.Bind(
@@ -49,7 +36,7 @@ class DiscordHookConfig
         WebhookUsername = cfg.Bind(
             "Settings",
             "WebhookUsername",
-            "Webhook Bot",
+            "Discord Hook",
             new ConfigDescription("The username that will be displayed when the webhook sends a message.")
         );
 
@@ -60,13 +47,6 @@ class DiscordHookConfig
             new ConfigDescription("The avatar URL that will be displayed when the webhook sends a message. Don't want an image? Just leave it blank and discord will give a random default.")
         );
 
-        BotChannelId = cfg.Bind(
-            "Bot",
-            "ChannelId",
-            string.Empty,
-            new ConfigDescription("Discord channel ID the bot should post to.")
-        );
-
         ClearOrphanedEntries(cfg);
         cfg.Save();
         cfg.SaveOnConfigSet = true;
@@ -74,37 +54,14 @@ class DiscordHookConfig
 
     internal string? GetValidationError()
     {
-        if (DeliveryMode.Value == Utils.DeliveryMode.Webhook)
+        var webhookUrl = WebhookUrl.Value;
+        if (string.IsNullOrEmpty(webhookUrl) || !Uri.TryCreate(webhookUrl, UriKind.Absolute, out var uriResult) ||
+            uriResult.Scheme != Uri.UriSchemeHttps || !webhookUrl.Contains("discord.com/api/webhooks/"))
         {
-            var webhookUrl = WebhookUrl.Value;
-            if (string.IsNullOrEmpty(webhookUrl) || !Uri.TryCreate(webhookUrl, UriKind.Absolute, out var uriResult) ||
-                uriResult.Scheme != Uri.UriSchemeHttps || !webhookUrl.Contains("discord.com/api/webhooks/"))
-            {
-                return "Please set a valid WebhookUrl in the [Settings] config section.";
-            }
+            return "Please set a valid WebhookUrl in the [Settings] config section.";
         }
-        else if (DeliveryMode.Value == Utils.DeliveryMode.Bot)
-        {
-            var channelId = BotChannelId.Value;
-            if (string.IsNullOrWhiteSpace(channelId) || !IsDecimalId(channelId))
-            {
-                return "Bot delivery requires a numeric ChannelId in the [Bot] config section.";
-            }
-        }
-        else
-        {
-            return "Invalid DeliveryMode in the config. Choose Webhook or Bot.";
-        }
-        return null;
-    }
 
-    private static bool IsDecimalId(string value)
-    {
-        foreach (char character in value)
-        {
-            if (character < '0' || character > '9') return false;
-        }
-        return true;
+        return null;
     }
 
     static void ClearOrphanedEntries(ConfigFile cfg)
