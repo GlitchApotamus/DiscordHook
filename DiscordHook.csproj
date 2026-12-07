@@ -34,7 +34,6 @@
   <ItemGroup>
     <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" IncludeAssets="build" />
-    <PackageReference Include="Linkoid.Repo.Plugin.Build" Version="*" PrivateAssets="all" />
     <PackageReference Include="Zehs.REPOLib" Version="4.5.1" />
     <PackageReference Include="BepInEx.Core" Version="5.*" ExcludeAssets="runtime" />
     <PackageReference Include="System.Text.Json" Version="9.0.0" />
@@ -60,14 +59,21 @@ internal static class MyPluginInfo {
     </ItemGroup>
     <WriteLinesToFile Lines="$(GeneratedText)" File="$(GeneratedFilePath)" WriteOnlyWhenDifferent="true" Overwrite="true" />
   </Target>
-  <!-- <PropertyGroup>
-    <PluginOutputSubdirectory>../scripts/GlitchApotamus-DiscordHook</PluginOutputSubdirectory>
-  </PropertyGroup> -->
   <ItemGroup>
     <None Update=".gitattributes" CopyToPluginOutputDirectory="Never" />
     <None Update=".gitignore" CopyToPluginOutputDirectory="Never" />
-    <None Remove="Thunderstore\**" CopyToPluginOutputDirectory="Always" />
   </ItemGroup>
+  <Target Name="ReadThunderstoreToken" BeforeTargets="PublishThunderstore">
+    <PropertyGroup>
+      <TcliAuthFile>$(MSBuildThisFileDirectory).tcli-auth</TcliAuthFile>
+    </PropertyGroup>
+    <ReadLinesFromFile File="$(TcliAuthFile)" Condition="Exists('$(TcliAuthFile)')">
+      <Output TaskParameter="Lines" ItemName="TcliAuthLines" />
+    </ReadLinesFromFile>
+    <PropertyGroup>
+      <TCLI_AUTH_TOKEN Condition="'@(TcliAuthLines)' != '' and '@(TcliAuthLines)' != 'replace_me'">@(TcliAuthLines)</TCLI_AUTH_TOKEN>
+    </PropertyGroup>
+  </Target>
   <Target Name="PublishThunderstore" AfterTargets="PostBuildEvent" Condition="'$(Configuration)' == 'Release'">
     <!-- Run version bump -->
     <Exec Condition="'$(OS)' == 'Windows_NT'" Command="powershell -ExecutionPolicy Bypass -File &quot;$(ProjectDir)scripts/update-version.ps1&quot;" />
